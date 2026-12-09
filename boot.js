@@ -12,7 +12,7 @@
     catch (_) {
       /* Hosted copy whose Supabase keys are not filled in yet: say so instead of breaking. */
       document.documentElement.dataset.mode = 'web';
-      $('#gate').hidden = false; $('#gform').hidden = true;
+      $('#gate').hidden = false; $('#gform').hidden = true; $('#gintro').hidden = true;
       $('#gt').textContent = 'Özet is being set up.';
       $('#gmsg').textContent = 'Your briefing will appear here soon.';
       return;
