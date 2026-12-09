@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Özet Daily Briefing</title>
+<meta name="claude:search" content="A personalized AI news briefing app that ranks the day's AI stories for one reader and learns from what they open, read, save and skip. It has a daily edition with a hero story, generated cover art, a relevance signal bar, a filterable feed, a glass reader with reading modes, and a panel showing exactly what it has learned. Glossy, card-based, like a personalized news app or tech newsletter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="bar">
+  <div class="wrap">
+    <a class="mark" href="#today" aria-label="Özet, today's edition">Özet</a>
+    <nav class="tabs" aria-label="Sections">
+      <a href="#today" data-v="today"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Today</a>
+      <a href="#feed" data-v="feed"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Feed</a>
+      <a href="#you" data-v="you"><svg class="ico" viewBox="0 0 24 24"><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/><circle cx="12" cy="7" r="4"/></svg>What Özet knows</a>
+    </nav>
+    <a class="me" href="#you" title="What Özet knows about you" aria-label="What Özet knows about you">EV</a>
+  </div>
+</header>
+
+<main>
+  <section id="v-today" class="view" aria-label="Today's edition">
+    <div class="wrap mast">
+      <div>
+        <h1 class="hello" id="greet">Günaydın</h1>
+        <p class="ed" id="edition">Today's edition</p>
+        <ul class="cities" id="clocks" aria-label="Local times"></ul>
+      </div>
+      <div class="sig">
+        <div class="sig-top">
+          <span class="kf-n" id="kf-n">7</span>
+          <p class="kf-t">picks for you<span>from <b id="kf-of">0</b> stories this week · <span id="kf-s" style="display:inline;margin:0">6 min</span></span></p>
+          <button id="listen" class="ib" type="button" title="Listen to this edition" aria-label="Listen to this edition" style="margin-left:auto" hidden><svg class="ico" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+        </div>
+        <div class="fig" id="sig"><svg id="sigsvg" role="img" aria-label="Every story this week placed by relevance to you; your picks glow yellow"></svg></div>
+        <div class="sig-foot"><span>Less for you</span><span>Glowing: your picks · outlined: Africa and network</span><span>More for you</span></div>
+      </div>
+    </div>
+
+    <div class="wrap body">
+      <div>
+        <div class="note"><span class="dot"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5z"/></svg></span><p id="note">Reading today's sources…</p></div>
+        <div class="grid" id="picks"><div class="skel hero" style="height:420px"></div><div class="skel" style="height:300px"></div><div class="skel" style="height:300px"></div></div>
+      </div>
+      <aside class="rail" aria-label="Alongside today's edition">
+        <section class="panel try" id="try"></section>
+        <section class="panel"><h2 class="sec">Africa &amp; AI <small id="afn"></small></h2><ul class="mini" id="africa"></ul></section>
+        <section class="panel"><h2 class="sec">From your network</h2><ul class="mini" id="network"></ul></section>
+      </aside>
+    </div>
+
+    <div class="wrap">
+      <form id="fb" class="fb">
+        <div>
+          <h2>How was today's Özet?</h2>
+          <div class="seg" role="group" aria-label="Rate today's edition">
+            <button type="button" data-rate="Awesome" aria-pressed="false">Awesome</button>
+            <button type="button" data-rate="Decent" aria-pressed="false">Decent</button>
+            <button type="button" data-rate="Not great" aria-pressed="false">Not great</button>
+          </div>
+        </div>
+        <div>
+          <label for="fbtext" class="small" style="font-weight:600">What should it show more of, or stop showing?</label>
+          <textarea id="fbtext" placeholder="More on voice agents, less on image models…" style="margin-top:6px"></textarea>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button class="btn pri" type="submit" id="fbsend">Send feedback</button><button class="btn" type="button" id="fbcopy" hidden>Copy feedback</button></div>
+          <p class="small sub" id="fbnote" style="margin-top:8px">Only what you send here is shared. Reading never signs you up for anything.</p>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section id="v-feed" class="view" aria-label="Feed" hidden>
+    <div class="wrap">
+      <div class="fhead">
+        <div><h1>Everything, ranked for you</h1><p class="sub" id="feedcount" style="margin-top:6px"></p></div>
+        <div class="seg" role="group" aria-label="Sort" style="margin:0">
+          <button data-sort="foryou" aria-pressed="true">For you</button>
+          <button data-sort="latest" aria-pressed="false">Latest</button>
+          <button data-sort="top" aria-pressed="false">Most upvoted</button>
+        </div>
+      </div>
+      <div class="fbar">
+        <div class="search"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="fq" placeholder="Search stories, companies, numbers   ( / )" aria-label="Search stories"></div>
+        <div class="chips" id="ftype" role="group" aria-label="Format"></div>
+        <div class="chips" id="ftopic" role="group" aria-label="Topic"></div>
+      </div>
+      <div class="rows" id="feedlist"></div>
+    </div>
+  </section>
+
+  <section id="v-you" class="view" aria-label="What Özet knows" hidden>
+    <div class="wrap">
+      <div class="youhead"><span class="me">EV</span><div><h1>What Özet knows about you</h1><p class="sub" style="margin-top:6px;max-width:44em">Inputs, outputs and the rule in between. Every signal is listed, every weight can be changed, and you can take it with you or delete it.</p></div></div>
+      <div class="you">
+        <section class="panel">
+          <h2 class="sec">Your interests <small>grey start, yellow learned</small></h2>
+          <p class="small sub" style="margin-bottom:6px">Started from your public work. Reading moves each bar; recent reading counts more and fades by half every 14 days.</p>
+          <div id="ilist"></div>
+        </section>
+        <div style="display:grid;gap:18px">
+          <section class="panel">
+            <h2 class="sec">Learning</h2>
+            <label class="sw"><input type="checkbox" id="learn"> Learn from what I open, read and skip</label>
+            <p class="small sub">Buttons like "More like this" always count, even when learning is off.</p>
+            <p class="small" style="margin-top:10px" id="where"></p>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+              <button class="btn sm" type="button" id="copydata">Copy my data</button>
+              <button class="btn sm" type="button" id="resetlearn">Reset learning</button>
+              <button class="btn sm danger" type="button" id="wipe">Delete everything</button>
+              <button class="btn sm" type="button" id="signout" hidden>Sign out</button>
+            </div>
+            <p class="small" id="wipeask" hidden style="margin-top:10px">Delete all signals, saved stories and settings? This cannot be undone. <button class="btn sm danger" type="button" id="wipeyes">Delete</button> <button class="btn sm" type="button" id="wipeno">Keep</button></p>
+          </section>
+          <section class="panel"><h2 class="sec">Signals <small id="counts"></small></h2><ul class="log" id="log"></ul></section>
+          <section class="panel"><h2 class="sec">Saved</h2><ul class="mini" id="saved"></ul><div class="chips" id="muted" style="margin-top:10px;flex-wrap:wrap"></div></section>
+          <section class="panel"><h2 class="sec">How ranking works</h2><p class="formula">Each story scores interest match (best topic, plus a little for the next two) + source + format + freshness + upvotes + your own feedback on it. Özet then avoids two stories in a row on the same topic, and gives one of the first six slots to something outside your top five interests so the feed does not narrow.</p></section>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <span>Built by Syed Abdullah Jelani to focus on the signal and connect the dots.</span>
+  <span id="srcnote">Stories summarised from public sources.</span>
+  <span>Shortcuts: <kbd>j</kbd> <kbd>k</kbd> move, <kbd>o</kbd> open, <kbd>s</kbd> save, <kbd>/</kbd> search, <kbd>Esc</kbd> close</span>
+</footer>
+
+<nav class="tabbar" aria-label="Sections">
+  <a href="#today" data-v="today"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Today</a>
+  <a href="#feed" data-v="feed"><svg class="ico" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Feed</a>
+  <a href="#you" data-v="you"><svg class="ico" viewBox="0 0 24 24"><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/><circle cx="12" cy="7" r="4"/></svg>You</a>
+</nav>
+
+<div id="shade" class="shade" hidden></div>
+<aside id="reader" class="reader" role="dialog" aria-modal="true" aria-labelledby="rtitle" hidden>
+  <div class="prog" id="prog"></div>
+  <div class="rhead">
+    <div class="seg modes" role="group" aria-label="Reading mode">
+      <button type="button" data-mode="quick" aria-pressed="false">Quick</button>
+      <button type="button" data-mode="full" aria-pressed="true">Full</button>
+      <button type="button" data-mode="me" aria-pressed="false">For you</button>
+    </div>
+    <button class="ib" type="button" id="rclose" aria-label="Close"><svg class="ico" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div class="rbody" id="rbody"></div>
+  <div class="rfoot" id="rfoot"></div>
+</aside>
+
+<div id="onboard" class="modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="obt">
+    <h2 id="obt">Özet starts from <em>your</em> work.</h2>
+    <p class="sub" style="margin-top:12px;max-width:42em">These interests come from what you have built and said in public. Turn off anything that doesn't fit. From here it learns from what you open, read and skip, and shows you everything it learns.</p>
+    <div class="seedgrid" id="seedgrid"></div>
+    <label class="sw"><input type="checkbox" id="oblearn" checked> Learn from what I open, read and skip</label>
+    <p class="small sub">Your signals stay private to you. Reading never signs you up for anything.</p>
+    <div style="margin-top:16px"><button class="btn pri" type="button" id="obgo">Open today's edition</button></div>
+  </div>
+</div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<div id="gate" class="modal gate" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="gt" style="max-width:480px">
+    <span class="mark" style="font-size:30px">Özet</span>
+    <h2 id="gt" style="margin-top:18px">Your briefing is private.</h2>
+    <p class="sub" style="margin-top:10px">Enter the email you were invited with. We'll send a sign-in link and a 6-digit code; use whichever is easier on this device.</p>
+    <form id="gform" style="display:grid;gap:10px;margin-top:18px">
+      <label for="gemail" class="small" style="font-weight:600">Email</label>
+      <input type="email" id="gemail" required autocomplete="email" placeholder="you@example.com" style="width:100%;font-size:16px;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--surf2)">
+      <button class="btn pri" type="submit" id="gsend">Send sign-in link</button>
+    </form>
+    <form id="gcode" hidden style="display:grid;gap:10px;margin-top:14px">
+      <label for="gtoken" class="small" style="font-weight:600">6-digit code</label>
+      <input id="gtoken" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="123456" style="width:100%;font-size:22px;letter-spacing:.3em;text-align:center;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surf2)">
+      <button class="btn" type="submit">Sign in</button>
+    </form>
+    <p id="gmsg" class="small sub" style="margin-top:12px" role="status"></p>
+    <p class="small sub" style="margin-top:6px">You stay signed in on this device. Sign in once on your phone and once on your computer, and they share one profile.</p>
+  </div>
+</div>
+<script src="boot.js"></script>
+</body>
+</html>
