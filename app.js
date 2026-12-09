@@ -227,7 +227,7 @@
       return `<li><span class="li">${ico(LOGI[e.k] || 'spark')}</span><span>${esc(E.VERB[e.k] || e.k)}${s ? ': ' + esc(s.title) : ' — ' + esc(e.fx || '')}<time>${timeAgo(e.at)}</time></span><span class="fx">${esc(s ? e.fx : '')}</span></li>`;
     }).join('') || '<li><span></span><span class="sub">Nothing yet. Open a story and it appears here, with exactly how it moved your interests.</span><span></span></li>';
     const w = E.where();
-    $('#where').textContent = w === 'synced' ? `Synced across your devices, signed in as ${window.OZET_SB.user.email}. Only you can read it; ${BUILDER} cannot.` : w === 'cloud' ? `Stored in your private claude.ai space. Nobody else can read it, including ${BUILDER}.` : w === 'browser' ? 'Stored only in this browser, on this device.' : 'Not stored: this view cannot save, so it starts over when you close it.';
+    $('#where').textContent = w === 'synced' ? `Synced across your devices, signed in as ${window.OZET_SB.user.email}. It is kept in Özet's private database, where no other reader can see it; ${BUILDER} runs that database and does not look at it.` : w === 'cloud' ? `Stored in your private claude.ai space. Nobody else can read it, including ${BUILDER}.` : w === 'browser' ? 'Stored only in this browser, on this device.' : 'Not stored: this view cannot save, so it starts over when you close it.';
     $('#saved').innerHTML = st.saved.length ? st.saved.map(id => E.byId[id]).filter(Boolean).map(s => miniHtml({ s })).join('') : '<li class="sub small">Nothing saved yet. Tap the bookmark on any story.</li>';
     $('#muted').innerHTML = st.muted.map(o => `<button class="chip" data-unmute="${esc(o)}">Unmute ${esc(o)}</button>`).join('');
   }
@@ -402,7 +402,7 @@
     const text = $('#fbtext').value.trim();
     if (!rate && !text) { toast('Pick a rating or write a line first', 'spark'); return; }
     const ok = await E.sendFeedback({ rate, text, at: Date.now(), edition: D.today, top: [...todayRank.picks].slice(0, 3) });
-    if (ok) { toast('Sent. Thank you.'); $('#fbtext').value = ''; $('#fbnote').textContent = `Sent to ${BUILDER}. Only this message was shared; your reading signals stay private.`; }
+    if (ok) { toast('Sent. Thank you.'); $('#fbtext').value = ''; $('#fbnote').textContent = `Sent to ${BUILDER}, with today's top 3 picks for context. Nothing else was attached.`; }
     else { $('#fbnote').textContent = `This view cannot send messages. Copy your feedback and send it to ${BUILDER} directly.`; $('#fbcopy').hidden = false; }
   };
   $('#fbsend').textContent = `Send to ${BUILDER}`;
@@ -490,5 +490,17 @@
   });
   E.onChange(() => { if (E.state.onboarded) $('#onboard').hidden = true; render(); });
   E.connect();
+  /* A tab left open overnight: when it is shown again and a newer edition is out, reload to show it. */
+  if (window.OZET_SB) {
+    let hiddenAt = 0;
+    document.addEventListener('visibilitychange', async () => {
+      if (document.hidden) { hiddenAt = Date.now(); return; }
+      if (Date.now() - hiddenAt < 60000) return;
+      try {
+        const { data } = await window.OZET_SB.client.from('content').select('date:data->>date').eq('key', 'live').maybeSingle();
+        if (data && data.date && data.date !== D.today) location.reload();
+      } catch (_) { }
+    });
+  }
   (async () => { try { const c = window.claude; if (c && c.use) { sample = await c.use('sample'); if (sample && cur) renderAsk(); } } catch (_) { sample = null; } })();
 }

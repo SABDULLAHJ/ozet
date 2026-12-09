@@ -124,7 +124,7 @@ window.Engine = (() => {
   }
 
   /* ---------- storage: private per-person db when available, else this browser ---------- */
-  let db = null, uid = null, writing = false, pending = false, timer = 0;
+  let db = null, uid = null, writing = false, pending = false, timer = 0, dirty = false;
   const listeners = [];
   let where = 'memory';
   const onChange = (f) => listeners.push(f);
@@ -135,14 +135,14 @@ window.Engine = (() => {
   function saveLocal() { try { localStorage.setItem(LS, JSON.stringify(state)); if (where === 'memory') where = 'browser'; } catch (e) { } }
   function touch() {
     state.updated = Date.now(); saveLocal();
-    if (db) { clearTimeout(timer); timer = setTimeout(push, 1500); }
+    if (db) { dirty = true; clearTimeout(timer); timer = setTimeout(push, 1500); }
   }
   /* Self-hosted mode: the reader's profile row in Supabase (row-level security: only they can read it). */
   const SB = window.OZET_SB || null;
   async function push() {
     if (!db || !uid) return;
     if (writing) { pending = true; return; }
-    writing = true;
+    writing = true; dirty = false; clearTimeout(timer);
     const copy = JSON.parse(JSON.stringify(state));
     try {
       if (SB) { const { error } = await SB.client.from('profiles').upsert({ user_id: uid, state: copy, updated_at: new Date().toISOString() }); if (error) throw error; }
@@ -151,15 +151,27 @@ window.Engine = (() => {
     writing = false;
     if (pending) { pending = false; push(); }
   }
+  /* Take the synced profile if another device saved a newer one. */
+  async function pull() {
+    const { data, error } = await SB.client.from('profiles').select('state').eq('user_id', SB.user.id).maybeSingle();
+    if (error) throw error;
+    if (data && data.state && (data.state.updated || 0) > (state.updated || 0)) { state = { ...fresh(), ...data.state }; saveLocal(); return true; }
+    return false;
+  }
   async function connect() {
     if (SB) {
       try {
-        const { data, error } = await SB.client.from('profiles').select('state').eq('user_id', SB.user.id).maybeSingle();
-        if (error) throw error;
+        const took = await pull();
         db = SB.client; uid = SB.user.id; where = 'synced';
-        if (data && data.state && (data.state.updated || 0) > (state.updated || 0)) { state = { ...fresh(), ...data.state }; saveLocal(); }
-        else if (state.updated) push();
+        if (!took && state.updated) push();
         emit();
+        /* A tab left open must not overwrite what another device learned since: save before the tab is
+           hidden, and fetch the newer profile when it is shown again. */
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) { if (dirty) push(); return; }
+          if (dirty || writing) return;
+          pull().then(took => { if (took) emit(); }).catch(() => { });
+        });
       } catch (e) { }
       return;
     }
