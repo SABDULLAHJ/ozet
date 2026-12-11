@@ -1,4 +1,5 @@
 {
   "supabaseUrl": "https://jcybsrlbzuyyqgouvvby.supabase.co",
-  "supabaseAnonKey": "sb_publishable_FCXHJUvtiz1_lgmjV9hRxA_hHMs9XGs"
+  "supabaseAnonKey": "sb_publishable_FCXHJUvtiz1_lgmjV9hRxA_hHMs9XGs",
+  "vapidPublicKey": "BP7n8gZN9zcnIrJ6dXhDvhPNlHnZIel5xpp1oBPXo6U4SBYbBducb1P4eJybOmWdAzlbgAvvY-vUAXt3l32wJvE"
 }
