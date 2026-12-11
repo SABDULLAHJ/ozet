@@ -95,8 +95,13 @@ window.Engine = (() => {
   }
 
   /* ---------- learning ---------- */
-  const FX = { open: 0.06, dwell: 0.015, deep: 0.04, like: 0.18, dislike: -0.22, save: 0.1, pass: 0.12, skip: -0.006, ask: 0.05 };
-  const VERB = { open: 'Opened', dwell: 'Read for a while', deep: 'Read to the end', like: 'More like this', dislike: 'Less like this', save: 'Saved', pass: 'Passed it on', skip: 'Scrolled past', ask: 'Asked about', mute: 'Muted', follow: 'Changed interests' };
+  /* Sharing a story is the strongest thing a reader can do with it, so `pass` outweighs "More like this". */
+  const FX = { open: 0.06, dwell: 0.015, deep: 0.04, like: 0.18, dislike: -0.22, save: 0.1, pass: 0.3, skip: -0.006, ask: 0.05 };
+  const VERB = { open: 'Opened', dwell: 'Read for a while', deep: 'Read to the end', like: 'More like this', dislike: 'Less like this', save: 'Saved', pass: 'Shared', skip: 'Scrolled past', ask: 'Asked about', mute: 'Muted', follow: 'Changed interests', srcup: 'More from a source', srcdown: 'Less from a source', srcreset: 'Reset a source' };
+  /* "More / Less from [source]": one tap moves the source weight `o:<org>` this far (within the ±1.2 clamp).
+     The morning pipeline reads `state.delta['o:'+org]` and `state.muted` from profiles.state to steer its picks. */
+  const SRC_STEP = 0.35;
+  const sgn = (v) => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(2);
   function bump(k, by, now) {
     const cur = learned(k, now);
     state.delta[k] = { v: Math.max(-1.2, Math.min(1.2, cur + by)), t: now };
@@ -215,6 +220,35 @@ window.Engine = (() => {
     },
     setFollow(id, on) { state.follow[id] = on; log({ k: 'follow', id: null, fx: (on ? 'Following ' : 'Stopped following ') + topicLabel[id] }); },
     setSeed(id, w) { state.seeds[id] = w; touch(); },
+    /* Share: the first share of a story counts as a strong `pass` signal; sharing it again is only logged. */
+    share(id, via) {
+      const st = state.story[id] = state.story[id] || {};
+      if (st.shared) { log({ k: 'pass', id, fx: 'again, via ' + via }); return false; }
+      st.shared = true; state.passed++;
+      const fx = apply('pass', id);
+      if (state.events[0] && state.events[0].k === 'pass') state.events[0].fx = (fx || '') + ' · via ' + via;
+      touch();
+      return true;
+    },
+    /* Source preference: dir +1 = more from org, -1 = less. Always counts, even with learning paused. */
+    source(org, dir) {
+      bump('o:' + org, dir * SRC_STEP, Date.now());
+      log({ k: dir > 0 ? 'srcup' : 'srcdown', id: null, fx: `${dir > 0 ? 'More' : 'Less'} from ${org} (now ${sgn(learned('o:' + org))})` });
+      return learned('o:' + org);
+    },
+    clearSource(org) {
+      if (org == null) Object.keys(state.delta).filter(k => k.startsWith('o:')).forEach(k => delete state.delta[k]);
+      else delete state.delta['o:' + org];
+      log({ k: 'srcreset', id: null, fx: org == null ? 'Reset all sources' : 'Reset ' + org });
+    },
+    /* Every source with a learned lean (from taps or from reading), plus muted ones, strongest first. */
+    sources() {
+      const out = Object.keys(state.delta).filter(k => k.startsWith('o:')).map(k => ({ org: k.slice(2), l: learned(k) }))
+        .filter(x => Math.abs(x.l) >= 0.01 && !state.muted.includes(x.org));
+      out.sort((a, b) => b.l - a.l);
+      return [...out, ...state.muted.map(org => ({ org, l: learned('o:' + org), muted: true }))];
+    },
+    SRC_STEP,
     mute(org, on) {
       state.muted = on ? [...new Set([...state.muted, org])] : state.muted.filter(o => o !== org);
       log({ k: 'mute', id: null, fx: (on ? 'Muted ' : 'Unmuted ') + org });

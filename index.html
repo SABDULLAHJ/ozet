@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Özet Daily Briefing</title>
 <meta name="claude:search" content="A personalized AI news briefing app that ranks the day's AI stories for one reader and learns from what they open, read, save and skip. It has a daily edition with a hero story, generated cover art, a relevance signal bar, a filterable feed, a glass reader with reading modes, and a panel showing exactly what it has learned. Glossy, card-based, like a personalized news app or tech newsletter.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f4f3f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
+<link rel="icon" type="image/png" href="icons/favicon-64.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Özet">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -107,6 +116,8 @@
             <h2 class="sec">Learning</h2>
             <label class="sw"><input type="checkbox" id="learn"> Learn from what I open, read and skip</label>
             <p class="small sub">Buttons like "More like this" always count, even when learning is off.</p>
+            <!-- Settings slot: other switches (e.g. the morning notification) go here as <label class="sw">…</label>; renderYou() never overwrites it. -->
+            <div id="prefs"></div>
             <p class="small" style="margin-top:10px" id="where"></p>
             <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
               <button class="btn sm" type="button" id="copydata">Copy my data</button>
@@ -116,8 +127,14 @@
             </div>
             <p class="small" id="wipeask" hidden style="margin-top:10px">Delete all signals, saved stories and settings? This cannot be undone. <button class="btn sm danger" type="button" id="wipeyes">Delete</button> <button class="btn sm" type="button" id="wipeno">Keep</button></p>
           </section>
+          <section class="panel">
+            <h2 class="sec">Your sources <small>less ← → more</small></h2>
+            <p class="small sub" style="margin-bottom:6px">Tap <b>More from</b> or <b>Less from</b> under any story. This ranks your feed and steers which stories go into tomorrow's edition. Reading moves it a little too.</p>
+            <div id="sources"></div>
+            <button class="btn sm" type="button" id="srcreset" style="margin-top:10px" hidden>Reset all sources</button>
+          </section>
           <section class="panel"><h2 class="sec">Signals <small id="counts"></small></h2><ul class="log" id="log"></ul></section>
-          <section class="panel"><h2 class="sec">Saved</h2><ul class="mini" id="saved"></ul><div class="chips" id="muted" style="margin-top:10px;flex-wrap:wrap"></div></section>
+          <section class="panel"><h2 class="sec">Saved</h2><ul class="mini" id="saved"></ul></section>
           <section class="panel"><h2 class="sec">How ranking works</h2><p class="formula">Each story scores interest match (best topic, plus a little for the next two) + source + format + freshness + upvotes + your own feedback on it. Özet then avoids two stories in a row on the same topic, and gives one of the first six slots to something outside your top five interests so the feed does not narrow.</p></section>
         </div>
       </div>

@@ -21,7 +21,10 @@
   }
 
   const root = document.documentElement; root.dataset.mode = 'web';
-  const msg = (t, bad) => { const m = $('#gmsg'); m.textContent = t; m.style.color = bad ? 'var(--neg)' : ''; };
+  /* Installable app + morning notification (sw.js, push.js). Never blocks the page if either fails. */
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then((r) => r.update()).catch(() => { });
+  const pushJs = load('push.js').catch(() => { });
+  const msg =(t, bad) => { const m = $('#gmsg'); m.textContent = t; m.style.color = bad ? 'var(--neg)' : ''; };
   const gate = (text) => { $('#gate').hidden = false; if (text) msg(text, true); };
   try { await load('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'); }
   catch (e) { gate('Could not reach the sign-in service. Check your connection and reload.'); return; }
@@ -66,4 +69,5 @@
   window.OZET_SB = { client, user: session.user };
   root.dataset.ready = '1';
   await load('engine.js'); await load('app.js');
+  await pushJs; if (window.OZET_PUSH) window.OZET_PUSH.mount(cfg).catch(() => { });
 })();

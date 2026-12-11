@@ -29,9 +29,66 @@
     copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a1 1 0 0 1 1-1h9"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7"/>', link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     eye: '<path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12z"/><circle cx="12" cy="12" r="3"/>',
-    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>'
+    gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+    share: '<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4.1M8.2 13.2l7.6 4.1"/>',
+    more: '<path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
+    plus: '<path d="M12 5v14M5 12h14"/>', minus: '<path d="M5 12h14"/>', undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>'
   };
   const ico = (k) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg>`;
+
+  /* ---------- sharing: the story's original link with Özet's headline, never a link to Özet itself (it is private) ---------- */
+  const BRAND = {
+    whatsapp: '<path d="M12 3.6a8.4 8.4 0 0 0-7.2 12.7L3.6 20.4l4.2-1.1A8.4 8.4 0 1 0 12 3.6z" fill="none" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.3 8.1c.2-.3.4-.4.7-.4h.5c.2 0 .4.1.5.4l.7 1.6c.1.3 0 .5-.1.7l-.5.6c-.1.2-.1.4 0 .5.6 1 1.4 1.8 2.4 2.4.2.1.4.1.5 0l.6-.5c.2-.2.5-.2.7-.1l1.6.7c.3.1.4.3.4.5v.5c0 .3-.1.5-.4.7-.6.5-1.4.7-2.2.5-2.6-.7-4.6-2.7-5.3-5.3-.2-.8 0-1.6.4-2.2z" fill="#fff"/>',
+    instagram: '<rect x="4.5" y="4.5" width="15" height="15" rx="4.6" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="12" cy="12" r="3.6" fill="none" stroke="#fff" stroke-width="1.9"/><circle cx="16.7" cy="7.3" r="1.15" fill="#fff"/>',
+    facebook: '<path d="M13.4 20.5v-7h2.3l.4-2.8h-2.7V9c0-.8.3-1.4 1.4-1.4h1.4V5.2c-.3 0-1.1-.1-2.1-.1-2 0-3.5 1.3-3.5 3.6v2H8.4v2.8h2.2v7z" fill="#fff"/>',
+    gmail: '<path d="M3.5 8v9.6a1 1 0 0 0 1 1h2.6V10.2z" fill="#4285F4"/><path d="M20.5 8v9.6a1 1 0 0 1-1 1h-2.6v-8.4z" fill="#34A853"/><path d="M7.1 10.2 12 13.8l4.9-3.6V6.6L12 10.2 7.1 6.6z" fill="#EA4335"/><path d="M3.5 8c0-1.5 1.7-2.3 2.8-1.4l.8.6v3z" fill="#C5221F"/><path d="M20.5 8c0-1.5-1.7-2.3-2.8-1.4l-.8.6v3z" fill="#FBBC04"/>'
+  };
+  const canNative = typeof navigator.share === 'function';
+  const touchy = () => matchMedia('(pointer: coarse)').matches;
+  const TARGETS = [
+    ['whatsapp', 'WhatsApp'], ['instagram', 'Instagram'], ['facebook', 'Facebook'], ['gmail', 'Gmail'], ['copy', 'Copy link'],
+    ...(canNative ? [['more', 'More…']] : [])
+  ];
+  const shareMsg = (s) => `${s.title}\n${s.src.u}\n\nvia Özet`;
+  function shareRow(id) {
+    const s = E.byId[id];
+    return `<div class="share" data-shrow="${id}" role="group" aria-label="Share “${esc(s.title)}”">${TARGETS.map(([k, l]) => {
+      const g = BRAND[k] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${BRAND[k]}</svg>` : ico(k === 'copy' ? 'link' : 'more');
+      return `<button type="button" class="sh sh-${k}" data-sto="${k}" data-id="${id}"><span class="g">${g}</span><span class="l">${l}</span></button>`;
+    }).join('')}</div>`;
+  }
+  /* Runs synchronously inside the click so pop-up blockers and navigator.share accept it. */
+  function shareTo(k, id) {
+    const s = E.byId[id]; if (!s || !/^https:\/\//.test(s.src.u || '')) { toast('This story has no link to share', 'link'); return; }
+    const u = s.src.u, msg = shareMsg(s), enc = encodeURIComponent;
+    const open = (url) => { const w = window.open(url, '_blank'); if (w) { try { w.opener = null; } catch (_) { } } else location.href = url; };
+    const done = (via, note) => {
+      E.share(id, via); toast(note || `Shared via ${via}`, 'share');
+      const b = cur === id && $('#rfoot [data-share]'); if (b) b.classList.add('on');
+    };
+    const native = (via) => navigator.share({ title: s.title, text: `${s.title}\n\nvia Özet`, url: u })
+      .then(() => done(via)).catch(e => { if (!e || e.name !== 'AbortError') toast('Could not open the share menu', 'share'); });
+    if (k === 'whatsapp') { open('https://wa.me/?text=' + enc(msg)); done('WhatsApp'); }
+    else if (k === 'facebook') { open('https://www.facebook.com/sharer/sharer.php?u=' + enc(u)); done('Facebook'); }
+    else if (k === 'gmail') { open(`https://mail.google.com/mail/?view=cm&fs=1&su=${enc(s.title)}&body=${enc(`${s.title}\n\n${s.hook}\n\n${u}\n\nvia Özet`)}`); done('Gmail'); }
+    else if (k === 'more' && canNative) native('the share menu');
+    else if (k === 'instagram' && canNative && touchy()) native('Instagram');
+    else copy(k === 'instagram' ? u : msg).then(ok => {
+      if (!ok) { toast('Could not copy. Use the source link at the bottom of the story.', 'copy'); return; }
+      done(k === 'instagram' ? 'Instagram' : 'a copied link', k === 'instagram' ? 'Link copied. Paste it into Instagram.' : 'Title and link copied');
+    });
+  }
+  /* Toggle the share row under a card (or in the reader); only one is open at a time. */
+  function toggleShare(btn, id) {
+    const inReader = !!btn.closest('#reader');
+    const host = inReader ? $('#sharebox') : btn.closest('[data-card]')?.querySelector('.cb');
+    if (!host) return;
+    const open = host.querySelector('[data-shrow]');
+    $$('[data-shrow]').forEach(r => r.remove()); $$('[data-share]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+    if (open) return;
+    host.insertAdjacentHTML('beforeend', shareRow(id)); btn.setAttribute('aria-expanded', 'true');
+    host.querySelector('[data-shrow]').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
 
   /* ---------- covers: one generated artwork per story, coloured by its main topic ---------- */
   const TC = {
@@ -98,7 +155,7 @@
   }
   function acts(s) {
     const st = E.state.story[s.id] || {}, sv = E.state.saved.includes(s.id);
-    return `<div class="acts"><button class="ib ${st.like ? 'on' : ''}" data-act="like" data-id="${s.id}" aria-pressed="${!!st.like}" title="More like this" aria-label="More like this">${ico('up')}</button><button class="ib ${st.dislike ? 'on' : ''}" data-act="dislike" data-id="${s.id}" aria-pressed="${!!st.dislike}" title="Less like this" aria-label="Less like this">${ico('down')}</button><button class="ib ${sv ? 'on' : ''}" data-act="save" data-id="${s.id}" aria-pressed="${sv}" title="${sv ? 'Saved' : 'Save'}" aria-label="${sv ? 'Saved' : 'Save'}">${ico('save')}</button></div>`;
+    return `<div class="acts"><button class="ib ${st.like ? 'on' : ''}" data-act="like" data-id="${s.id}" aria-pressed="${!!st.like}" title="More like this" aria-label="More like this">${ico('up')}</button><button class="ib ${st.dislike ? 'on' : ''}" data-act="dislike" data-id="${s.id}" aria-pressed="${!!st.dislike}" title="Less like this" aria-label="Less like this">${ico('down')}</button><button class="ib ${sv ? 'on' : ''}" data-act="save" data-id="${s.id}" aria-pressed="${sv}" title="${sv ? 'Saved' : 'Save'}" aria-label="${sv ? 'Saved' : 'Save'}">${ico('save')}</button><button class="ib" type="button" data-share="${s.id}" aria-expanded="false" title="Share" aria-label="Share">${ico('share')}</button></div>`;
   }
   const pill = (s) => `<span class="pill ${s.type === 'africa' ? 'af' : ''}">${esc(typeShort[s.type])}</span>`;
   function cardHtml(x, i, row) {
@@ -209,7 +266,21 @@
     return `<i style="width:${pct(s)}%;${tdot(id)}"></i>${seg}`;
   }
   const numTxt = (id) => { const l = E.learned('t:' + id); return E.state.seeds[id].toFixed(2) + (Math.abs(l) >= 0.005 ? ` ${l > 0 ? '+' : '−'} ${Math.abs(l).toFixed(2)}` : ''); };
-  const LOGI = { open: 'eye', dwell: 'eye', deep: 'check', like: 'up', dislike: 'down', save: 'save', pass: 'pass', skip: 'down', ask: 'spark', mute: 'mute', follow: 'gear' };
+  const LOGI = { open: 'eye', dwell: 'eye', deep: 'check', like: 'up', dislike: 'down', save: 'save', pass: 'share', skip: 'down', ask: 'spark', mute: 'mute', follow: 'gear', srcup: 'plus', srcdown: 'minus', srcreset: 'undo' };
+  /* Source preferences: a centred bar from "less" (left, red) to "more" (right, yellow); ±1.2 fills a side. */
+  function sourcesHtml() {
+    const list = E.sources();
+    $('#srcreset').hidden = !list.some(x => !x.muted);
+    if (!list.length) return `<p class="small sub">No sources yet. Open a story and use <b>More from</b> or <b>Less from</b> under it.</p>`;
+    return list.map(({ org, l, muted }) => {
+      const o = esc(org), w = Math.min(50, Math.abs(l) / 1.2 * 50);
+      const bar = muted ? '' : `<s class="${l >= 0 ? 'p' : 'n'}" style="${l >= 0 ? 'left:50%' : `left:${50 - w}%`};width:${w}%"></s>`;
+      const ctl = muted
+        ? `<button class="btn sm" type="button" data-unmute="${o}">Unmute</button>`
+        : `<button class="ib" type="button" data-srcadj="${o}" data-dir="-1" title="Less from ${o}" aria-label="Less from ${o}">${ico('minus')}</button><button class="ib" type="button" data-srcadj="${o}" data-dir="1" title="More from ${o}" aria-label="More from ${o}">${ico('plus')}</button><button class="ib" type="button" data-srcclear="${o}" title="Reset ${o}" aria-label="Reset ${o}">${ico('undo')}</button>`;
+      return `<div class="srow"><span class="lab">${o}</span><span class="num">${muted ? 'Muted' : (l >= 0 ? '+' : '−') + Math.abs(l).toFixed(2)}</span><span class="ctl">${ctl}</span><div class="meter mid" aria-hidden="true">${bar}</div></div>`;
+    }).join('');
+  }
   function renderYou() {
     covN = 0;
     const st = E.state;
@@ -221,15 +292,15 @@
       <input type="range" min="0" max="1" step="0.05" value="${st.seeds[i.id]}" data-seed="${i.id}" aria-label="Starting weight for ${esc(i.label)}" ${st.follow[i.id] ? '' : 'disabled'}>
       <span class="src">From ${esc(i.src)}</span></div>`).join('');
     const c = (k) => st.events.filter(e => e.k === k).length;
-    $('#counts').textContent = `${c('open')} opened, ${st.saved.length} saved, ${st.passed} passed on`;
+    $('#counts').textContent = `${c('open')} opened, ${st.saved.length} saved, ${st.passed} shared`;
+    $('#sources').innerHTML = sourcesHtml();
     $('#log').innerHTML = st.events.slice(0, 40).map(e => {
       const s = E.byId[e.id];
-      return `<li><span class="li">${ico(LOGI[e.k] || 'spark')}</span><span>${esc(E.VERB[e.k] || e.k)}${s ? ': ' + esc(s.title) : ' — ' + esc(e.fx || '')}<time>${timeAgo(e.at)}</time></span><span class="fx">${esc(s ? e.fx : '')}</span></li>`;
+      return `<li><span class="li">${ico(LOGI[e.k] || 'spark')}</span><span>${s ? esc(E.VERB[e.k] || e.k) + ': ' + esc(s.title) : esc(e.fx || E.VERB[e.k] || e.k)}<time>${timeAgo(e.at)}</time></span><span class="fx">${esc(s ? e.fx : '')}</span></li>`;
     }).join('') || '<li><span></span><span class="sub">Nothing yet. Open a story and it appears here, with exactly how it moved your interests.</span><span></span></li>';
     const w = E.where();
     $('#where').textContent = w === 'synced' ? `Synced across your devices, signed in as ${window.OZET_SB.user.email}. It is kept in Özet's private database, where no other reader can see it; ${BUILDER} runs that database and does not look at it.` : w === 'cloud' ? `Stored in your private claude.ai space. Nobody else can read it, including ${BUILDER}.` : w === 'browser' ? 'Stored only in this browser, on this device.' : 'Not stored: this view cannot save, so it starts over when you close it.';
     $('#saved').innerHTML = st.saved.length ? st.saved.map(id => E.byId[id]).filter(Boolean).map(s => miniHtml({ s })).join('') : '<li class="sub small">Nothing saved yet. Tap the bookmark on any story.</li>';
-    $('#muted').innerHTML = st.muted.map(o => `<button class="chip" data-unmute="${esc(o)}">Unmute ${esc(o)}</button>`).join('');
   }
 
   /* ---------- reader ---------- */
@@ -242,7 +313,9 @@
   }
   function rfoot(s) {
     const st = E.state.story[s.id] || {}, sv = E.state.saved.includes(s.id);
-    return `<button class="btn sm ${st.like ? 'on' : ''}" data-act="like" data-id="${s.id}">${ico('up')}More like this</button><button class="btn sm ${st.dislike ? 'on' : ''}" data-act="dislike" data-id="${s.id}">${ico('down')}Less</button><button class="btn sm ${sv ? 'on' : ''}" data-act="save" data-id="${s.id}">${ico('save')}${sv ? 'Saved' : 'Save'}</button><button class="btn sm" data-act="pass" data-id="${s.id}">${ico('pass')}Pass it on</button><button class="btn sm" data-act="mute" data-id="${s.id}">${ico('mute')}Mute ${esc(s.org)}</button>`;
+    const l = E.learned('o:' + s.org), o = esc(s.org);
+    return `<div class="rrow"><button class="btn sm ${st.shared ? 'on' : ''}" type="button" data-share="${s.id}" aria-expanded="false">${ico('share')}Share</button><button class="btn sm ${st.like ? 'on' : ''}" data-act="like" data-id="${s.id}">${ico('up')}More like this</button><button class="btn sm ${st.dislike ? 'on' : ''}" data-act="dislike" data-id="${s.id}">${ico('down')}Less</button><button class="btn sm ${sv ? 'on' : ''}" data-act="save" data-id="${s.id}">${ico('save')}${sv ? 'Saved' : 'Save'}</button></div>`
+      + `<div class="rrow"><span class="rlab">From ${o}</span><button class="btn sm ${l >= 0.3 ? 'on' : ''}" data-act="srcup" data-id="${s.id}" title="Pick more stories from ${o}">${ico('plus')}More from ${o}</button><button class="btn sm ${l <= -0.3 ? 'on' : ''}" data-act="srcdown" data-id="${s.id}" title="Pick fewer stories from ${o}">${ico('minus')}Less from ${o}</button><button class="btn sm" data-act="mute" data-id="${s.id}">${ico('mute')}Mute ${o}</button></div>`;
   }
   function openReader(id) {
     const s = E.byId[id]; if (!s) return;
@@ -256,7 +329,7 @@
       + `<section class="x-me"><div class="for"><b>${ico('spark')}Why it's in your Özet</b>${esc(s.why || 'It matches interests you follow.')}<div style="margin-top:8px">${because(x)}</div></div></section>`
       + (s.pitch ? `<section class="x-me pitch"><b>Pitch line${R.org ? ' for ' + esc(R.org) : ''}</b><p>${esc(s.pitch)}</p><button class="btn sm" type="button" data-copypitch="${s.id}">${ico('copy')}Copy pitch line</button></section>` : '')
       + (s.tr ? `<section class="x-me pitch"><b>Try this week</b><p><b>Noticed:</b> ${esc(s.tr.n)}<br><b>User can:</b> ${esc(s.tr.c)}<br><b>Check:</b> ${esc(s.tr.k)}</p><button class="btn sm" type="button" data-copytask="${s.id}">${ico('copy')}Copy as a task</button></section>` : '')
-      + `<div id="passbox"></div><div id="askbox" class="x-me"></div><p class="small" style="margin-top:22px">${ico('link')} <a href="${safeUrl(s.src.u)}" target="_blank" rel="noopener">${esc(s.src.l)}</a></p>`;
+      + `<div id="sharebox"></div><div id="askbox" class="x-me"></div><p class="small" style="margin-top:22px">${ico('link')} <a href="${safeUrl(s.src.u)}" target="_blank" rel="noopener">${esc(s.src.l)}</a></p>`;
     $('#rfoot').innerHTML = rfoot(s);
     setMode(mode);
     $('#shade').hidden = false; $('#reader').hidden = false;
@@ -293,11 +366,6 @@
       else out.textContent = e && e.code === 'rate_limited' ? 'Too many questions just now. Try again in a minute.' : 'Could not get an answer just now.';
     }
     const g = $('#askgo'); if (g) g.disabled = false;
-  }
-  function openPass(id) {
-    const s = E.byId[id], box = $('#passbox'); if (!box) return;
-    box.innerHTML = `<section class="pitch"><b>Pass it on</b><p class="small sub" style="margin:4px 0 8px">For a mentee, an alum or a team. Paste it into WhatsApp, Slack or an email.</p><textarea id="passtext" aria-label="Message to pass on">${esc(`${s.title}\n\n${s.hook}\n\nWhy I'm sending this: \n\n(${s.src.l})`)}</textarea><button class="btn pri sm" type="button" data-passcopy="${id}" style="margin-top:8px">${ico('copy')}Copy and count it</button></section>`;
-    box.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); $('#passtext').focus({ preventScroll: true });
   }
 
   /* ---------- skip detection (feed only) ---------- */
@@ -336,7 +404,10 @@
     const s = E.byId[id]; if (!s) return;
     if (kind === 'like' || kind === 'dislike') { const fx = E.apply(kind, id); toast((kind === 'like' ? 'More like this  ' : 'Less like this  ') + (fx || ''), kind === 'like' ? 'up' : 'down'); }
     else if (kind === 'save') { toast(E.toggleSave(id) ? 'Saved. Find it in What Özet knows.' : 'Removed from saved', 'save'); }
-    else if (kind === 'pass') { openPass(id); return; }
+    else if (kind === 'srcup' || kind === 'srcdown') {
+      const up = kind === 'srcup', l = E.source(s.org, up ? 1 : -1);
+      toast(`${up ? 'More' : 'Less'} from ${s.org} (${l >= 0 ? '+' : '−'}${Math.abs(l).toFixed(2)}). Shapes tomorrow's picks too.`, up ? 'plus' : 'minus');
+    }
     else if (kind === 'mute') { E.mute(s.org, true); toast(`Muted ${s.org}. Undo it in What Özet knows.`, 'mute'); closeReader(true); }
     if (cur === id) $('#rfoot').innerHTML = rfoot(s);
     rerenderKeepScroll();
@@ -345,14 +416,16 @@
     const t = e.target;
     const o = t.closest('[data-open]'); if (o) { e.preventDefault(); openReader(o.dataset.open); return; }
     const a = t.closest('[data-act]'); if (a) { act(a.dataset.act, a.dataset.id); return; }
+    const sh = t.closest('[data-share]'); if (sh) { toggleShare(sh, sh.dataset.share); return; }
+    const sto = t.closest('[data-sto]'); if (sto) {
+      shareTo(sto.dataset.sto, sto.dataset.id); return;
+    }
+    const sa = t.closest('[data-srcadj]'); if (sa) { const up = sa.dataset.dir === '1', l = E.source(sa.dataset.srcadj, up ? 1 : -1); toast(`${up ? 'More' : 'Less'} from ${sa.dataset.srcadj} (${l >= 0 ? '+' : '−'}${Math.abs(l).toFixed(2)})`, up ? 'plus' : 'minus'); renderYou(); return; }
+    const sc = t.closest('[data-srcclear]'); if (sc) { E.clearSource(sc.dataset.srcclear); toast('Reset ' + sc.dataset.srcclear, 'undo'); renderYou(); return; }
+    if (t.closest('#srcreset')) { E.clearSource(null); toast('All sources reset', 'undo'); renderYou(); return; }
     const md = t.closest('[data-mode]'); if (md) { setMode(md.dataset.mode); return; }
     const ct = t.closest('[data-copytask]'); if (ct) { const s = E.byId[ct.dataset.copytask]; toast(await copy(`Task: ${s.title}\nNoticed: ${s.tr.n}\nUser can: ${s.tr.c}\nCheck: ${s.tr.k}`) ? 'Task copied' : 'Could not copy', 'copy'); return; }
     const cp = t.closest('[data-copypitch]'); if (cp) { toast(await copy(E.byId[cp.dataset.copypitch].pitch) ? 'Pitch line copied' : 'Could not copy', 'copy'); return; }
-    const pc = t.closest('[data-passcopy]'); if (pc) {
-      if (await copy($('#passtext').value)) { E.state.passed++; E.apply('pass', pc.dataset.passcopy); toast(`Copied. You have passed on ${E.state.passed} ${E.state.passed === 1 ? 'story' : 'stories'}.`, 'pass'); }
-      else toast('Could not copy; select the text and copy it yourself.', 'copy');
-      return;
-    }
     const ft = t.closest('[data-ftype]'); if (ft) { feed.type = ft.dataset.ftype; renderFeed(); return; }
     const fp = t.closest('[data-ftopic]'); if (fp) { feed.topic = fp.dataset.ftopic; renderFeed(); return; }
     const so = t.closest('[data-sort]'); if (so) { feed.sort = so.dataset.sort; renderFeed(); return; }
